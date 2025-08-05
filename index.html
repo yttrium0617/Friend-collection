@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>友達コレクション(実在する人の名前とは一切関係ありません)</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; margin: 0; background-color: #f0f0f0; }
+    header { background: #333; color: white; padding: 10px; }
+    button { margin: 10px; padding: 10px 20px; font-size: 1rem; cursor:pointer; }
+    #home, #gacha-select, #gacha-action, #zukan { display: none; padding: 20px; }
+    .character { display: inline-block; margin: 10px; padding: 10px; background: white; border-radius: 10px; width: 120px; }
+    .character img { width: 100px; height: 100px; object-fit: cover; filter: grayscale(100%); }
+    .character.unlocked img { filter: none; }
+    #gacha-animation { display: none; justify-content: center; align-items: center; height: 500px; }
+    .classroom-container { position: relative; width: 300px; height: 500px; border: 8px solid #666; box-shadow: 0 0 30px rgba(0, 0, 0, 0.3); overflow: hidden; }
+    .background { position: absolute; top: 100px; width: 100%; height: 300px; background: rgba(255,255,255,0.1); z-index: 0; transition: background 0.5s ease; }
+    .classroom { position: relative; width:100%; height:100%; background:#cce5ff; overflow:hidden;}
+    .door { position:absolute; top:100px; width:50%; height:300px; background:#996633; border:4px solid #663300; transition: transform 1s ease-in-out; z-index:2; display:flex; align-items:flex-start; justify-content:center; }
+    .door.left { left:0; } .door.right { right:0; }
+    .door.open-left { transform: translateX(-100%); } .door.open-right { transform: translateX(100%); }
+    .window { margin-top:10px; width:80%; height:45%; background:rgba(255,255,255,0.3); border:2px solid #fff; border-radius:4px; box-shadow:0 0 10px rgba(255,255,255,0.5); }
+    .top-line, .bottom-line { position:absolute; width:100%; height:4px; background:#444; z-index:1; }
+    .top-line { top:100px; } .bottom-line { top:400px; }
+    .rare-3 .window { background:rgba(173,216,230,0.4); box-shadow:0 0 15px rgba(173,216,230,0.6); }
+    .rare-4 .window { background:rgba(186,85,211,0.4); box-shadow:0 0 20px rgba(186,85,211,0.7); }
+    .rare-5 .window { background:rgba(255,215,0,0.4); box-shadow:0 0 25px rgba(255,215,0,0.8); }
+    .rare-6 .window { background:rgba(255,69,0,0.4); box-shadow:0 0 30px rgba(255,69,0,0.8); }
+    .rare-3 .background { background:rgba(173,216,230,0.2); }
+    .rare-4 .background { background:rgba(186,85,211,0.2); }
+    .rare-5 .background { background:rgba(255,215,0,0.2); }
+    .rare-6 .background { background:rgba(255,69,0,0.2); }
+    .gacha-thumb { display:inline-block; margin:5px; vertical-align: top; }
+    /* サムネイル画像を大きく調整 */
+    .gacha-thumb img { width: 300px; height: 200px; object-fit: cover; border: 2px solid #333; border-radius: 6px; }
+    .gacha-thumb button { display: block; margin-top: 5px; width: 320px; font-size: 1.1rem; padding: 12px 0; }
+    #gacha-result { margin-top: 20px; }
+  </style>
+</head>
+<body>
+  <header><h1>友達コレクション(実在する人の名前とは一切関係ありません)</h1></header>
+  <div id="home">
+    <button onclick="showGachaSelect()">ガチャ</button>
+    <button onclick="showZukan()">図鑑</button>
+    <button onclick="resetData()">データリセット</button>
+  </div>
+
+  <div id="gacha-select">
+    <h2>ガチャを選択</h2>
+    <div class="gacha-thumb">
+      <img src="img/gacha_beginner.png" alt="初心者応援ガチャ" />
+      <button onclick="selectGacha('beginner')">初心者応援ガチャ</button>
+    </div>
+    <div class="gacha-thumb">
+      <img src="img/gacha_normal.png" alt="通常ガチャ" />
+      <button onclick="selectGacha('normal')">通常ガチャ</button>
+    </div>
+    <div class="gacha-thumb">
+      <img src="img/gacha_limited.png" alt="期間限定ガチャ" />
+      <button onclick="selectGacha('limited')">期間限定ガチャ</button>
+    </div>
+    <div class="gacha-thumb">
+      <img src="img/gacha_anniversary.png" alt="サマーアニバーサリーガチャ" />
+      <button onclick="selectGacha('anniversary')">サマーアニバーサリーガチャ</button>
+    </div>
+    <br>
+    <button onclick="goHome()">戻る</button>
+  </div>
+
+  <div id="gacha-action">
+    <h2 id="gacha-title">ガチャ</h2>
+    <button onclick="drawGacha()">引く</button>
+    <button onclick="showGachaDetail()">詳細</button>
+    <button onclick="showGachaSelect()">戻る</button>
+    <div id="gacha-result"></div>
+  </div>
+
+  <div id="gacha-animation">
+    <div class="classroom-container rare-5" id="classroom">
+      <div class="background"></div>
+      <div class="classroom">
+        <div class="door left"><div class="window"></div></div>
+        <div class="door right"><div class="window"></div></div>
+        <div class="top-line"></div><div class="bottom-line"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="zukan">
+    <h2>友達図鑑</h2>
+    <div id="zukan-list"></div>
+    <button onclick="goHome()">戻る</button>
+  </div>
+
+<script>
+  const characters = [
+    {id:'kenshin',name:'健心',rarity:5,type:'normal',skills:['ドタキャン','一人称が自己紹介','優しさ◎'],titles:['ドタキャン王子','不屈の精神','髪型○','1F魔境出身'], img:'img/kenshin.png'},
+    {id:'wada',name:'和田',rarity:5,type:'normal',skills:['虚言製造機','日輪刀DX','グルグル片腕クラッシュ'],titles:['片腕クラッシャー','ホンモノ','200位の番人','陸部が産んだ怪物'], img:'img/wada.png'},
+    {id:'konno',name:'今野',rarity:5,type:'normal',skills:['あいまい','不明瞭','聞いてなかった'],titles:['Mr.中耳炎','キノコ','高性能ノイズキャンセリング'], img:'img/konno.png'},
+    {id:'dev_m',name:'開発者M',rarity:5,type:'limited',skills:['うるさい','逆ギレ','ギカブの咆哮'],titles:['世界の技家部','チビ','ゲーマー','1F魔境出身'], img:'img/dev_m.png'},
+    {id:'kenshin_unko',name:'健心 モデルウンコマン',rarity:4,type:'normal',skills:['アーモォー！ﾀﾋねっ！'],titles:['肌の色ウンコマン','突然憤怒','1F魔境出身'], img:'img/kenshin_unko.png'},
+    {id:'kenshin_kuso',name:'健心 モデル糞柱',rarity:5,type:'limited',skills:['壱の型 糞便撒き散らし'],titles:['下弦の下っ端キラー','悪臭ランキング3年連続1位','医者希望の超新星'], img:'img/kenshin_kuso.png'},
+    {id:'konno_zenseiki',name:'今野 モデル全盛期',rarity:5,type:'limited',skills:['ナイフペロリン'],titles:['全盛期兄弟','キノコ','なすり付け被害者'], img:'img/konno_zenseiki.png'},
+    {id:'matsuoka_summer',name:'松岡 モデルサマー2025',rarity:6,type:'special',skills:['会心の口攻撃','たまに覚醒','ギカブの咆哮'],titles:['世界の技家部','1F魔境出身'], img:'img/matsuoka_summer.png'},
+    {id:'wada_zenseiki',name:'和田 モデル全盛期',rarity:5,type:'limited',skills:['ナイフペロリン'],titles:['全盛期兄弟','なすり付け加害者','ホンモノ','生理マン'], img:'img/wada_zenseiki.png'},
+    {id:'sakai',name:'境界くん',rarity:4,type:'normal',skills:['差別'],titles:['Mr.退行少年'], img:'img/sakai.png'},
+    {id:'katta_hage',name:'勝ったわハゲ',rarity:3,type:'normal',skills:['優先席で勝ったわ'],titles:['キチガイ','髪型○','ハゲマリ','ソフトモヒカン愛好家'], img:'img/katta_hage.png'},
+    {id:'wada_sandal',name:'和田 モデル遅刻寸前サンダル',rarity:5,type:'limited',skills:['勘違い','サンダルダッシュ','忘れ物'],titles:['アニオタ','サンダルテニスプレイヤー'], img:'img/wada_sandal.png'},
+    {id:'seishin',name:'セイシン',rarity:6,type:'special',skills:['動き回る','出会いを探す','新たなる生命'],titles:['一世発射','圧倒的多数','未来の希望','新たなる生命への活路','死ぬまで走り続けてやる！','生きるか死ぬか','オタマジャクシ'], img:'img/seishin.png'}
+  ];
+
+  const ratesByRarity = {3:60,4:25,5:10,6:5};
+
+  function buildPool(type){
+    let pool=[];
+    characters.forEach(c=>{
+      if(type==='anniversary'){
+        if(c.id==='matsuoka_summer'||c.id==='seishin') { for(let i=0;i<20;i++) pool.push(c); }
+        else if(c.type==='normal'){ for(let i=0;i<80;i++) pool.push(c); }
+      } else if(type==='limited'){
+        if(c.type!=='special'){
+          for(let i=0;i<ratesByRarity[c.rarity];i++) pool.push(c);
+        }
+      } else if(type==='normal'){
+        if(c.type==='normal'&&c.id!=='kenshin'){
+          for(let i=0;i<ratesByRarity[c.rarity];i++) pool.push(c);
+        }
+      } else if(type==='beginner'){
+        pool.push(characters.find(c=>c.id==='kenshin'));
+      }
+    });
+    return pool;
+  }
+
+  const gachaPools = {
+    beginner: buildPool('beginner'),
+    normal: buildPool('normal'),
+    limited: buildPool('limited'),
+    anniversary: buildPool('anniversary')
+  };
+
+  let owned = JSON.parse(localStorage.getItem('owned'))||{};
+  let selectedGacha='';
+
+  function save(){
+    localStorage.setItem('owned',JSON.stringify(owned));
+  }
+
+  function resetData(){
+    if(confirm('本当にリセットしますか？')){ owned={}; save(); alert('リセット完了'); }
+  }
+
+  function goHome(){ hideAll(); document.getElementById('home').style.display='block'; }
+  function hideAll(){
+    ['home','gacha-select','gacha-action','zukan','gacha-animation'].forEach(id=>document.getElementById(id).style.display='none');
+    document.getElementById('gacha-result').innerHTML='';
+  }
+  function showGachaSelect(){ hideAll(); document.getElementById('gacha-select').style.display='block'; }
+  function selectGacha(type){
+    selectedGacha=type; hideAll(); document.getElementById('gacha-action').style.display='block';
+    document.getElementById('gacha-title').innerText={
+      beginner:'初心者応援ガチャ',normal:'通常ガチャ',limited:'期間限定ガチャ',anniversary:'サマーアニバーサリーガチャ'
+    }[type];
+  }
+
+  function drawGacha(){
+    const pool=gachaPools[selectedGacha];
+    const sel=pool[Math.floor(Math.random()*pool.length)];
+    owned[sel.id]= (owned[sel.id]||0)+1;
+    save(); playAnimation(sel);
+  }
+
+  function playAnimation(char){
+    hideAll();
+    const container=document.getElementById('classroom');
+    container.className='classroom-container';
+    container.classList.add('rare-'+char.rarity);
+    document.getElementById('gacha-animation').style.display='flex';
+    const left=document.querySelector('.door.left'), right=document.querySelector('.door.right');
+    left.classList.remove('open-left'); right.classList.remove('open-right');
+    setTimeout(()=>{
+      left.classList.add('open-left'); right.classList.add('open-right');
+      setTimeout(()=>{
+        document.getElementById('gacha-animation').style.display='none';
+        document.getElementById('gacha-action').style.display='block';
+        document.getElementById('gacha-result').innerHTML=`<h3>${char.name} をゲット！</h3><img src="${char.img}" alt="${char.name}" style="width:150px;height:150px;"><p>レベル：${owned[char.id]}</p>`;
+      },1500);
+    },800);
+  }
+
+  function showGachaDetail(){
+    const pool=gachaPools[selectedGacha];
+    const count={}; pool.forEach(c=>count[c.id]=(count[c.id]||0)+1);
+    const total=pool.length;
+    const lines=Object.entries(count).map(([id,n])=>{
+      const ch=characters.find(c=>c.id===id);
+      return `★${ch.rarity} ${ch.name} - ${(n/total*100).toFixed(2)}%`;
+    });
+    document.getElementById('gacha-result').innerHTML=`<h4>排出キャラ一覧</h4>${lines.join('<br>')}`;
+  }
+
+  function showZukan(){
+    hideAll();
+    const list=document.getElementById('zukan-list'); list.innerHTML='';
+    characters.forEach(ch=>{
+      const div=document.createElement('div'); div.className='character'+(owned[ch.id]?' unlocked':'');
+      const img=document.createElement('img');
+      img.src=owned[ch.id]?ch.img:'https://via.placeholder.com/100?text=？';
+      img.alt=ch.name;
+      const name=document.createElement('div');
+      name.textContent=owned[ch.id]?`${ch.name}（Lv.${owned[ch.id]}）`:'？？？';
+      const btn=document.createElement('button');
+      btn.textContent='詳細';
+      btn.disabled=!owned[ch.id];
+      btn.onclick=()=>alert(`${ch.name}\n\n★${ch.rarity} / ${(ch.type==='limited')?'限定':(ch.type==='special')?'特別':'通常'}\n\n【得意技】\n${ch.skills.join('、')}\n\n【称号】\n${ch.titles.join('、')}\n\nレベル：${owned[ch.id]||0}`);
+      div.appendChild(img); div.appendChild(name); div.appendChild(btn);
+      list.appendChild(div);
+    });
+    document.getElementById('zukan').style.display='block';
+  }
+
+  window.onload = () => { goHome(); showZukan(); };
+</script>
+</body>
+</html>
